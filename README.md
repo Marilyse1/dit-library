@@ -125,7 +125,7 @@ dit-library/
 ## Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/dit-library.git
+git clone https://github.com/Marilyse1/dit-library.git
 
 cd dit-library
 ```
