@@ -1,9 +1,60 @@
-import { borrowApi } from "./api";
+import {
+  borrowApi
+} from "./api";
+
 
 export const borrowService = {
-  active: async () => (await borrowApi.get("/borrow/")).data,
-  history: async () => (await borrowApi.get("/borrow/history")).data,
-  overdue: async () => (await borrowApi.get("/borrow/overdue")).data,
-  create: async (payload) => (await borrowApi.post("/borrow/", payload)).data,
-  returnBook: async (id, payload) => (await borrowApi.put(`/borrow/${id}/return`, payload)).data
+  active: async () => {
+    const response =
+      await borrowApi.get(
+        "/borrow/"
+      );
+
+    return response.data;
+  },
+
+
+  history: async () => {
+    const response =
+      await borrowApi.get(
+        "/borrow/history"
+      );
+
+    return response.data;
+  },
+
+
+  overdue: async () => {
+    const response =
+      await borrowApi.get(
+        "/borrow/overdue"
+      );
+
+    return response.data;
+  },
+
+
+  create: async (payload) => {
+    const response =
+      await borrowApi.post(
+        "/borrow/",
+        payload
+      );
+
+    return response.data;
+  },
+
+
+  returnBook: async (
+    id,
+    payload
+  ) => {
+    const response =
+      await borrowApi.put(
+        `/borrow/${id}/return`,
+        payload
+      );
+
+    return response.data;
+  }
 };

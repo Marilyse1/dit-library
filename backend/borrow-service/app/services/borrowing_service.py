@@ -5,7 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.enums.borrow_status import BorrowStatus
 from app.models.borrowing import Borrowing
-from app.schemas.borrowing import BorrowingCreate, BorrowingReturn
+from app.schemas.borrowing import (
+    BorrowingCreate,
+    BorrowingReturn
+)
 
 
 class BorrowingService:
@@ -24,7 +27,11 @@ class BorrowingService:
         ).mappings().first()
 
     @staticmethod
-    def get_book(book_id, db: Session, lock: bool = False):
+    def get_book(
+        book_id,
+        db: Session,
+        lock: bool = False
+    ):
         lock_clause = " FOR UPDATE" if lock else ""
 
         query = text(f"""
@@ -40,38 +47,37 @@ class BorrowingService:
         ).mappings().first()
 
     @staticmethod
-    def verify_active_user(user_id, db: Session):
-        user = BorrowingService.get_user(user_id, db)
+    def verify_active_user(
+        user_id,
+        db: Session
+    ):
+        user = BorrowingService.get_user(
+            user_id,
+            db
+        )
 
         if not user:
             raise ValueError("User not found")
 
         if not user["is_active"]:
-            raise ValueError("This user account is inactive")
-
-        return user
-
-    @staticmethod
-    def verify_librarian(user_id, db: Session):
-        user = BorrowingService.verify_active_user(user_id, db)
-
-        role = str(user["role"]).upper()
-
-        if role != "ADMIN":
             raise ValueError(
-                "Only an administrator can register this operation"
+                "This user account is inactive"
             )
 
         return user
 
     @staticmethod
-    def update_overdue_statuses(db: Session):
+    def update_overdue_statuses(
+        db: Session
+    ):
         db.query(Borrowing).filter(
             Borrowing.return_date.is_(None),
             Borrowing.due_date < datetime.utcnow(),
             Borrowing.status == BorrowStatus.BORROWED
         ).update(
-            {"status": BorrowStatus.OVERDUE},
+            {
+                "status": BorrowStatus.OVERDUE
+            },
             synchronize_session=False
         )
 
@@ -79,7 +85,9 @@ class BorrowingService:
 
     @staticmethod
     def get_active(db: Session):
-        BorrowingService.update_overdue_statuses(db)
+        BorrowingService.update_overdue_statuses(
+            db
+        )
 
         return db.query(Borrowing).filter(
             Borrowing.status.in_([
@@ -92,23 +100,35 @@ class BorrowingService:
 
     @staticmethod
     def get_history(db: Session):
-        BorrowingService.update_overdue_statuses(db)
+        BorrowingService.update_overdue_statuses(
+            db
+        )
 
         return db.query(Borrowing).order_by(
             Borrowing.borrow_date.desc()
         ).all()
 
     @staticmethod
-    def get_by_id(borrowing_id, db: Session):
-        BorrowingService.update_overdue_statuses(db)
+    def get_by_id(
+        borrowing_id,
+        db: Session
+    ):
+        BorrowingService.update_overdue_statuses(
+            db
+        )
 
         return db.query(Borrowing).filter(
             Borrowing.id == borrowing_id
         ).first()
 
     @staticmethod
-    def get_by_user(user_id, db: Session):
-        BorrowingService.update_overdue_statuses(db)
+    def get_by_user(
+        user_id,
+        db: Session
+    ):
+        BorrowingService.update_overdue_statuses(
+            db
+        )
 
         return db.query(Borrowing).filter(
             Borrowing.user_id == user_id
@@ -117,8 +137,13 @@ class BorrowingService:
         ).all()
 
     @staticmethod
-    def get_by_book(book_id, db: Session):
-        BorrowingService.update_overdue_statuses(db)
+    def get_by_book(
+        book_id,
+        db: Session
+    ):
+        BorrowingService.update_overdue_statuses(
+            db
+        )
 
         return db.query(Borrowing).filter(
             Borrowing.book_id == book_id
@@ -128,7 +153,9 @@ class BorrowingService:
 
     @staticmethod
     def get_overdue(db: Session):
-        BorrowingService.update_overdue_statuses(db)
+        BorrowingService.update_overdue_statuses(
+            db
+        )
 
         return db.query(Borrowing).filter(
             Borrowing.status == BorrowStatus.OVERDUE
@@ -137,15 +164,14 @@ class BorrowingService:
         ).all()
 
     @staticmethod
-    def create(data: BorrowingCreate, db: Session):
+    def create(
+        data: BorrowingCreate,
+        borrowed_by,
+        db: Session
+    ):
         try:
             BorrowingService.verify_active_user(
                 data.user_id,
-                db
-            )
-
-            BorrowingService.verify_librarian(
-                data.borrowed_by,
                 db
             )
 
@@ -163,7 +189,9 @@ class BorrowingService:
                     "No copy of this book is currently available"
                 )
 
-            existing_borrowing = db.query(Borrowing).filter(
+            existing_borrowing = db.query(
+                Borrowing
+            ).filter(
                 Borrowing.user_id == data.user_id,
                 Borrowing.book_id == data.book_id,
                 Borrowing.return_date.is_(None)
@@ -179,7 +207,7 @@ class BorrowingService:
             borrowing = Borrowing(
                 user_id=data.user_id,
                 book_id=data.book_id,
-                borrowed_by=data.borrowed_by,
+                borrowed_by=borrowed_by,
                 borrow_date=borrow_date,
                 due_date=borrow_date + timedelta(
                     days=data.loan_days
@@ -193,11 +221,14 @@ class BorrowingService:
             db.execute(
                 text("""
                     UPDATE books
-                    SET available_quantity = available_quantity - 1
+                    SET available_quantity =
+                        available_quantity - 1
                     WHERE id = :book_id
                       AND available_quantity > 0
                 """),
-                {"book_id": str(data.book_id)}
+                {
+                    "book_id": str(data.book_id)
+                }
             )
 
             db.commit()
@@ -213,15 +244,13 @@ class BorrowingService:
     def return_book(
         borrowing_id,
         data: BorrowingReturn,
+        returned_by,
         db: Session
     ):
         try:
-            BorrowingService.verify_librarian(
-                data.returned_by,
-                db
-            )
-
-            borrowing = db.query(Borrowing).filter(
+            borrowing = db.query(
+                Borrowing
+            ).filter(
                 Borrowing.id == borrowing_id
             ).with_for_update().first()
 
@@ -242,26 +271,34 @@ class BorrowingService:
             if not book:
                 raise ValueError("Book not found")
 
-            borrowing.returned_by = data.returned_by
+            borrowing.returned_by = returned_by
             borrowing.return_date = datetime.utcnow()
             borrowing.status = BorrowStatus.RETURNED
 
             if data.remarks is not None:
                 if borrowing.remarks:
                     borrowing.remarks = (
-                        f"{borrowing.remarks} | Return: {data.remarks}"
+                        f"{borrowing.remarks} | "
+                        f"Return: {data.remarks}"
                     )
                 else:
-                    borrowing.remarks = data.remarks
+                    borrowing.remarks = (
+                        data.remarks
+                    )
 
             db.execute(
                 text("""
                     UPDATE books
-                    SET available_quantity = available_quantity + 1
+                    SET available_quantity =
+                        available_quantity + 1
                     WHERE id = :book_id
                       AND available_quantity < quantity
                 """),
-                {"book_id": str(borrowing.book_id)}
+                {
+                    "book_id": str(
+                        borrowing.book_id
+                    )
+                }
             )
 
             db.commit()

@@ -1,15 +1,22 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException
+)
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
+from app.dependencies.auth import require_admin
 from app.schemas.borrowing import (
     BorrowingCreate,
     BorrowingResponse,
     BorrowingReturn
 )
-from app.services.borrowing_service import BorrowingService
+from app.services.borrowing_service import (
+    BorrowingService
+)
 
 
 router = APIRouter(
@@ -23,7 +30,8 @@ router = APIRouter(
     response_model=list[BorrowingResponse]
 )
 def get_active_borrowings(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     return BorrowingService.get_active(db)
 
@@ -33,7 +41,8 @@ def get_active_borrowings(
     response_model=list[BorrowingResponse]
 )
 def get_borrowing_history(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     return BorrowingService.get_history(db)
 
@@ -43,7 +52,8 @@ def get_borrowing_history(
     response_model=list[BorrowingResponse]
 )
 def get_overdue_borrowings(
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     return BorrowingService.get_overdue(db)
 
@@ -54,7 +64,8 @@ def get_overdue_borrowings(
 )
 def get_user_borrowings(
     user_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     return BorrowingService.get_by_user(
         user_id,
@@ -68,7 +79,8 @@ def get_user_borrowings(
 )
 def get_book_borrowings(
     book_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     return BorrowingService.get_by_book(
         book_id,
@@ -82,7 +94,8 @@ def get_book_borrowings(
 )
 def get_borrowing(
     borrowing_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     borrowing = BorrowingService.get_by_id(
         borrowing_id,
@@ -105,12 +118,16 @@ def get_borrowing(
 )
 def create_borrowing(
     borrowing: BorrowingCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     try:
         return BorrowingService.create(
-            borrowing,
-            db
+            data=borrowing,
+            borrowed_by=UUID(
+                current_admin["id"]
+            ),
+            db=db
         )
 
     except ValueError as error:
@@ -127,13 +144,17 @@ def create_borrowing(
 def return_book(
     borrowing_id: UUID,
     return_data: BorrowingReturn,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     try:
         borrowing = BorrowingService.return_book(
-            borrowing_id,
-            return_data,
-            db
+            borrowing_id=borrowing_id,
+            data=return_data,
+            returned_by=UUID(
+                current_admin["id"]
+            ),
+            db=db
         )
 
         if not borrowing:

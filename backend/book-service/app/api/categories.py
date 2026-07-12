@@ -1,9 +1,14 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException
+)
 from sqlalchemy.orm import Session
 
 from app.database.session import get_db
+from app.dependencies.auth import require_admin
 from app.schemas.category import (
     CategoryCreate,
     CategoryResponse,
@@ -18,17 +23,30 @@ router = APIRouter(
 )
 
 
-@router.get("/", response_model=list[CategoryResponse])
-def get_categories(db: Session = Depends(get_db)):
+@router.get(
+    "/",
+    response_model=list[CategoryResponse]
+)
+def get_categories(
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
+):
     return CategoryService.get_all(db)
 
 
-@router.get("/{category_id}", response_model=CategoryResponse)
+@router.get(
+    "/{category_id}",
+    response_model=CategoryResponse
+)
 def get_category(
     category_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
-    category = CategoryService.get_by_id(category_id, db)
+    category = CategoryService.get_by_id(
+        category_id,
+        db
+    )
 
     if not category:
         raise HTTPException(
@@ -46,10 +64,14 @@ def get_category(
 )
 def create_category(
     category: CategoryCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     try:
-        return CategoryService.create(category, db)
+        return CategoryService.create(
+            category,
+            db
+        )
 
     except ValueError as error:
         raise HTTPException(
@@ -58,11 +80,15 @@ def create_category(
         )
 
 
-@router.put("/{category_id}", response_model=CategoryResponse)
+@router.put(
+    "/{category_id}",
+    response_model=CategoryResponse
+)
 def update_category(
     category_id: UUID,
     category: CategoryUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     try:
         updated_category = CategoryService.update(
@@ -89,10 +115,14 @@ def update_category(
 @router.delete("/{category_id}")
 def delete_category(
     category_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_admin=Depends(require_admin)
 ):
     try:
-        deleted = CategoryService.delete(category_id, db)
+        deleted = CategoryService.delete(
+            category_id,
+            db
+        )
 
         if not deleted:
             raise HTTPException(

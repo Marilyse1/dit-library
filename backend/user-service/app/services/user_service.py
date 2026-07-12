@@ -2,14 +2,20 @@ from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
 from app.models.user import User
-from app.schemas.user import UserCreate, UserUpdate
+from app.schemas.user import (
+    AdminPasswordReset,
+    UserCreate,
+    UserUpdate
+)
 
 
 class UserService:
 
     @staticmethod
     def get_all(db: Session):
-        return db.query(User).all()
+        return db.query(User).order_by(
+            User.created_at.desc()
+        ).all()
 
     @staticmethod
     def get_by_id(user_id, db: Session):
@@ -18,27 +24,44 @@ class UserService:
         ).first()
 
     @staticmethod
-    def get_by_email(email: str, db: Session):
+    def get_by_email(
+        email: str,
+        db: Session
+    ):
         return db.query(User).filter(
             User.email == email
         ).first()
 
     @staticmethod
-    def create(user: UserCreate, db: Session):
-        if UserService.get_by_email(user.email, db):
-            raise ValueError("Email already exists")
+    def create(
+        user: UserCreate,
+        db: Session
+    ):
+        if UserService.get_by_email(
+            user.email,
+            db
+        ):
+            raise ValueError(
+                "Email already exists"
+            )
 
-        if db.query(User).filter(
+        phone_exists = db.query(User).filter(
             User.phone == user.phone
-        ).first():
-            raise ValueError("Phone already exists")
+        ).first()
+
+        if phone_exists:
+            raise ValueError(
+                "Phone already exists"
+            )
 
         db_user = User(
             first_name=user.first_name,
             last_name=user.last_name,
             email=user.email,
             phone=user.phone,
-            password_hash=hash_password(user.password),
+            password_hash=hash_password(
+                user.password
+            ),
             role=user.role,
             is_active=True
         )
@@ -63,7 +86,9 @@ class UserService:
         if not db_user:
             return None
 
-        data = user.model_dump(exclude_unset=True)
+        data = user.model_dump(
+            exclude_unset=True
+        )
 
         if "email" in data:
             existing = db.query(User).filter(
@@ -87,13 +112,12 @@ class UserService:
                     "Phone already exists"
                 )
 
-        if "password" in data:
-            db_user.password_hash = hash_password(
-                data.pop("password")
-            )
-
         for key, value in data.items():
-            setattr(db_user, key, value)
+            setattr(
+                db_user,
+                key,
+                value
+            )
 
         db.commit()
         db.refresh(db_user)
@@ -101,7 +125,33 @@ class UserService:
         return db_user
 
     @staticmethod
-    def delete(user_id, db: Session):
+    def reset_password(
+        user_id,
+        password_data: AdminPasswordReset,
+        db: Session
+    ):
+        db_user = UserService.get_by_id(
+            user_id,
+            db
+        )
+
+        if not db_user:
+            return None
+
+        db_user.password_hash = hash_password(
+            password_data.new_password
+        )
+
+        db.commit()
+        db.refresh(db_user)
+
+        return db_user
+
+    @staticmethod
+    def delete(
+        user_id,
+        db: Session
+    ):
         db_user = UserService.get_by_id(
             user_id,
             db

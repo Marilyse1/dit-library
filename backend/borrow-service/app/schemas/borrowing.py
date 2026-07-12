@@ -9,7 +9,6 @@ from app.enums.borrow_status import BorrowStatus
 class BorrowingCreate(BaseModel):
     user_id: uuid.UUID
     book_id: uuid.UUID
-    borrowed_by: uuid.UUID
 
     loan_days: int = Field(
         default=14,
@@ -24,8 +23,6 @@ class BorrowingCreate(BaseModel):
 
 
 class BorrowingReturn(BaseModel):
-    returned_by: uuid.UUID
-
     remarks: str | None = Field(
         default=None,
         max_length=500
@@ -45,4 +42,6 @@ class BorrowingResponse(BaseModel):
     remarks: str | None
     created_at: datetime
 
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(
+        from_attributes=True
+    )
