@@ -1,18 +1,21 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.auth import router as auth_router
 from app.api.users import router as user_router
 from app.database.base import Base
 from app.database.session import engine
-
 from app.models.user import User
+
 
 Base.metadata.create_all(bind=engine)
 
+
 app = FastAPI(
     title="DIT Library - User Service",
-    version="1.0.0"
+    version="1.1.0"
 )
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -27,6 +30,8 @@ app.add_middleware(
     allow_headers=["*"]
 )
 
+
+app.include_router(auth_router)
 app.include_router(user_router)
 
 

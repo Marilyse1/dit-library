@@ -1,5 +1,6 @@
 from sqlalchemy.orm import Session
 
+from app.core.security import hash_password
 from app.models.user import User
 from app.schemas.user import UserCreate, UserUpdate
 
@@ -12,18 +13,35 @@ class UserService:
 
     @staticmethod
     def get_by_id(user_id, db: Session):
-        return db.query(User).filter(User.id == user_id).first()
+        return db.query(User).filter(
+            User.id == user_id
+        ).first()
+
+    @staticmethod
+    def get_by_email(email: str, db: Session):
+        return db.query(User).filter(
+            User.email == email
+        ).first()
 
     @staticmethod
     def create(user: UserCreate, db: Session):
-
-        if db.query(User).filter(User.email == user.email).first():
+        if UserService.get_by_email(user.email, db):
             raise ValueError("Email already exists")
 
-        if db.query(User).filter(User.phone == user.phone).first():
+        if db.query(User).filter(
+            User.phone == user.phone
+        ).first():
             raise ValueError("Phone already exists")
 
-        db_user = User(**user.model_dump())
+        db_user = User(
+            first_name=user.first_name,
+            last_name=user.last_name,
+            email=user.email,
+            phone=user.phone,
+            password_hash=hash_password(user.password),
+            role=user.role,
+            is_active=True
+        )
 
         db.add(db_user)
         db.commit()
@@ -32,9 +50,15 @@ class UserService:
         return db_user
 
     @staticmethod
-    def update(user_id, user: UserUpdate, db: Session):
-
-        db_user = db.query(User).filter(User.id == user_id).first()
+    def update(
+        user_id,
+        user: UserUpdate,
+        db: Session
+    ):
+        db_user = UserService.get_by_id(
+            user_id,
+            db
+        )
 
         if not db_user:
             return None
@@ -48,7 +72,9 @@ class UserService:
             ).first()
 
             if existing:
-                raise ValueError("Email already exists")
+                raise ValueError(
+                    "Email already exists"
+                )
 
         if "phone" in data:
             existing = db.query(User).filter(
@@ -57,7 +83,14 @@ class UserService:
             ).first()
 
             if existing:
-                raise ValueError("Phone already exists")
+                raise ValueError(
+                    "Phone already exists"
+                )
+
+        if "password" in data:
+            db_user.password_hash = hash_password(
+                data.pop("password")
+            )
 
         for key, value in data.items():
             setattr(db_user, key, value)
@@ -69,8 +102,10 @@ class UserService:
 
     @staticmethod
     def delete(user_id, db: Session):
-
-        db_user = db.query(User).filter(User.id == user_id).first()
+        db_user = UserService.get_by_id(
+            user_id,
+            db
+        )
 
         if not db_user:
             return False
@@ -79,4 +114,3 @@ class UserService:
         db.commit()
 
         return True
-    
