@@ -1,0 +1,100 @@
+services:
+
+  postgres:
+    image: postgres:17
+    container_name: dit-library-db
+
+    restart: always
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: dit_library
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+
+  book-service:
+
+    build: ./backend/book-service
+
+    container_name: book-service
+
+    ports:
+      - "8001:8000"
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/dit_library
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+
+
+  user-service:
+
+    build: ./backend/user-service
+
+    container_name: user-service
+
+    ports:
+      - "8002:8000"
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/dit_library
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+
+
+  borrow-service:
+
+    build: ./backend/borrow-service
+
+    container_name: borrow-service
+
+    ports:
+      - "8003:8000"
+
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/dit_library
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+
+
+  frontend:
+
+    build: ./frontend
+
+    container_name: dit-library-frontend
+
+    ports:
+      - "3000:80"
+
+    depends_on:
+      - book-service
+      - user-service
+      - borrow-service
+
+
+
+volumes:
+
+  postgres_data:
