@@ -210,22 +210,6 @@ The Jenkins pipeline automates the following tasks:
 
 ---
 
-# 📷 Application Preview
-
-You can add screenshots here.
-
-Example:
-
-```
-docs/images/login.png
-
-docs/images/dashboard.png
-
-docs/images/books.png
-```
-
----
-
 # 👥 Team
 
 **Group 2**
