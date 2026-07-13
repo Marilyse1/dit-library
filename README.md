@@ -2,7 +2,7 @@
 
 > A modern Library Management System built with **FastAPI**, **React**, **Docker** and **Jenkins**.
 
-## 📖 Overview
+## 📖 Overview 
 
 DIT Library is a web-based Library Management System developed as part of the **DevOps** module of the **Master in Artificial Intelligence** at the **Dakar Institute of Technology (DIT)**.
 
